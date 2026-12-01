@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+  <title>My Notes</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffe9c7">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <!-- Set the saved theme BEFORE the page draws, so there is no flash -->
+  <script>
+    try {
+      document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "friendly");
+    } catch (e) {}
+  </script>
+
+  <script src="react.development.js"></script>
+  <script src="react-dom.development.js"></script>
+  <script src="babel.min.js"></script>
+
+  <style>
+    /* ================= THEMES (all colours live here) ================= */
+    :root, [data-theme="friendly"] {
+      --bg: hsl(38, 100%, 90%);
+      --card: hsl(40, 100%, 98%);
+      --text: hsl(25, 35%, 18%);
+      --muted: hsl(25, 15%, 42%);
+      --line: hsl(35, 60%, 82%);
+      --field: hsl(0, 0%, 100%);
+      --chip: hsl(38, 80%, 80%);
+      --shadow: hsla(25, 60%, 30%, 0.15);
+      --accent: hsl(0, 85%, 58%);
+      --accent-shadow: hsla(0, 85%, 50%, 0.55);
+      --green: hsl(125, 47%, 45%);
+    }
+    [data-theme="light"] {
+      --bg: hsl(210, 25%, 95%);
+      --card: hsl(0, 0%, 100%);
+      --text: hsl(220, 15%, 15%);
+      --muted: hsl(220, 10%, 45%);
+      --line: hsl(210, 20%, 86%);
+      --field: hsl(0, 0%, 100%);
+      --chip: hsl(210, 20%, 90%);
+      --shadow: hsla(220, 30%, 20%, 0.12);
+      --accent: hsl(0, 85%, 58%);
+      --accent-shadow: hsla(0, 85%, 50%, 0.5);
+      --green: hsl(125, 47%, 42%);
+    }
+    [data-theme="dark"] {
+      --bg: hsl(220, 15%, 11%);
+      --card: hsl(220, 13%, 18%);
+      --text: hsl(210, 20%, 92%);
+      --muted: hsl(215, 12%, 62%);
+      --line: hsl(220, 12%, 26%);
+      --field: hsl(220, 13%, 15%);
+      --chip: hsl(220, 12%, 26%);
+      --shadow: hsla(0, 0%, 0%, 0.45);
+      --accent: hsl(0, 80%, 56%);
+      --accent-shadow: hsla(0, 90%, 50%, 0.55);
+      --green: hsl(125, 40%, 42%);
+    }
+
+    /* ================= BASIC ================= */
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+      margin: 0;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    button {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: bold;
+      color: var(--text);
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.15s ease;
+    }
+    button:active { transform: scale(0.92); }
+
+    /* ================= FIRST PAGE (cover) ================= */
+    .page {
+      width: 88%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 18px 0 130px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 1.7rem; }
+    .sub {
+      margin: 2px 0 16px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .theme-btn {
+      background: var(--chip);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      padding: 0;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 10px;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* ---------- Small note cards ---------- */
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 6px var(--shadow);
+      cursor: pointer;
+    }
+    .card.selected { border-color: var(--accent); }
+    .thumb {
+      width: 54px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+    .card-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .card-text {
+      font-size: 1rem;
+      line-height: 1.3;
+      word-break: break-word;
+      white-space: pre-wrap;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card.selected .card-text {
+      display: block;
+      -webkit-line-clamp: unset;
+    }
+    .card-time {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .round-small {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 1rem;
+    }
+    .edit-button { background: hsl(207, 90%, 54%); }
+    .delete-button { background: hsl(10, 90%, 50%); }
+
+    /* ---------- Bottom dock: search + red round plus ---------- */
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      justify-content: center;
+      padding: 28px 0 16px;
+      background: linear-gradient(to bottom, transparent, var(--bg) 40%);
+      pointer-events: none;
+    }
+    .dock-inner {
+      width: 88%;
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+    .search {
+      flex: 1;
+      min-width: 0;
+      font-size: 1rem;
+      padding: 15px 18px;
+      color: var(--text);
+      background: var(--field);
+      border: 2px solid var(--line);
+      border-radius: 30px;
+      box-shadow: 0 3px 10px var(--shadow);
+      outline: none;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .search:focus {
+      border-color: var(--accent);
+    }
+    .fab {
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 2.1rem;
+      line-height: 1;
+      color: white;
+      background: var(--accent);
+      box-shadow: 0 6px 16px var(--accent-shadow);
+    }
+
+    /* ================= SECOND PAGE (add / edit) ================= */
+    .composer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 20;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+    }
+    .c-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.15rem;
+      font-weight: bold;
+    }
+    .round-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 1.2rem;
+      background: var(--chip);
+    }
+    .save-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 1.3rem;
+      color: white;
+      background: var(--green);
+    }
+    .c-text {
+      flex: 1;
+      min-height: 100px;
+      font-family: inherit;
+      font-size: 1.15rem;
+      padding: 14px 16px;
+      color: var(--text);
+      background: var(--field);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      outline: none;
+      resize: none;
+      transition: border-color 0.3s ease;
+    }
+    .c-text:focus { border-color: var(--green); }
+    .voice-msg {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+    .preview {
+      position: relative;
+      align-self: flex-start;
+    }
+    .preview img {
+      display: block;
+      height: 80px;
+      border-radius: 10px;
+      cursor: zoom-in;
+    }
+    .remove-preview {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: hsl(10, 90%, 50%);
+      color: white;
+      padding: 0;
+      font-size: 0.8rem;
+    }
+    .counter {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* ---------- Emoji panel (with groups) ---------- */
+    .emoji-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .emoji-tabs {
+      display: flex;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--line);
+    }
+    .emoji-tab {
+      flex: 1 0 auto;
+      background: none;
+      font-size: 1.3rem;
+      padding: 8px 12px;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+    }
+    .emoji-tab.active { border-bottom-color: var(--accent); }
+    .emoji-name {
+      margin: 6px 10px 0;
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: var(--muted);
+      text-align: left;
+    }
+    .emoji-grid {
+      display: flex;
+      flex-wrap: wrap;
+      max-height: 28vh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px;
+    }
+    .emoji {
+      background: none;
+      font-size: 1.7rem;
+      padding: 4px 7px;
+    }
+
+    /* ---------- Bottom tools ---------- */
+    .c-tools {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .tool {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      background: var(--chip);
+      border-radius: 12px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .tool:disabled { opacity: 0.35; }
+    .tool.on { background: var(--accent); color: white; animation: pulse 1s infinite; }
+    .spacer { flex: 1; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 var(--accent-shadow); }
+      50% { box-shadow: 0 0 0 8px transparent; }
+    }
+
+    /* ================= PICTURE VIEWER (zoom) ================= */
+    .viewer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.93);
+      display: flex;
+      flex-direction: column;
+    }
+    .viewer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+    }
+    .viewer-bar button {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 1.3rem;
+      color: white;
+      background: hsla(0, 0%, 100%, 0.18);
+    }
+    .viewer-zoom { display: flex; gap: 8px; }
+    .viewer-scroll {
+      flex: 1;
+      display: flex;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .viewer-scroll img {
+      margin: auto;
+      border-radius: 8px;
+    }
+
+    /* ================= DIALOG ================= */
+    .dialog-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+    }
+    .dialog {
+      background: var(--card);
+      color: var(--text);
+      width: 80%;
+      max-width: 340px;
+      padding: 20px;
+      border-radius: 16px;
+    }
+    .dialog p {
+      margin: 0 0 18px;
+      font-size: 1.15rem;
+      font-weight: bold;
+    }
+    .dialog-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .dialog-cancel {
+      background: var(--chip);
+      padding: 10px 16px;
+      border-radius: 10px;
+    }
+    .dialog-yes {
+      background: hsl(10, 90%, 50%);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 10px;
+    }
+    .storage-warning {
+      background: hsl(10, 90%, 50%);
+      color: white;
+      margin: 0 0 12px;
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+// ================= EMOJI GROUPS =================
+
+function split(str) {
+  const list = typeof Intl !== "undefined" && Intl.Segmenter
+    ? Array.from(
+        new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(str),
+        s => s.segment
+      )
+    : Array.from(str);
+
+  return [...new Set(list.filter(e => e.trim() !== ""))];
+}
+
+const EMOJI_GROUPS = [
+  { icon: "😀", name: "Smileys & people", list: split("😀😃😄😁😆😅😂🤣😊😇🙂🙃😉😌😍🥰😘😗😙😚😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬🤥😔😪🤤😴😷🤒🤕🤢🤮🥵🥶🥴😵🤯🤠🥳😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈👿💀💩🤡👻👽🤖👍👎👌🤞🤟🤘🤙👈👉👆👇👋🤚✋🖖👏🙌🤝🙏💪🧠👀") },
+  { icon: "🐶", name: "Animals & nature", list: split("🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🙈🙉🙊🐔🐧🐦🐤🦆🦅🦉🦇🐺🐗🐴🦄🐝🐛🦋🐌🐞🐜🐢🐍🦎🐙🦑🦀🐠🐟🐬🐳🐋🦈🐊🐅🐆🦓🦍🐘🦏🐪🐫🦒🐃🐂🐄🐎🐖🐏🐑🐐🦌🐕🐩🐈🐓🦃🐇🐁🐀🌵🎄🌲🌳🌴🌱🌿🍀🍁🍂🍃🌺🌻🌹🌷🌼🌸💐🍄🌾🌍🌙⭐🌟✨⚡🔥🌈☀️⛅☁️❄️💧🌊") },
+  { icon: "🍔", name: "Food & drink", list: split("🍎🍌🍇🍉🍓🍒🍑🍍🥭🥥🥝🍅🥑🌽🥕🍔🍟🍕🌭🥪🌮🌯🍗🍖🍝🍜🍲🍛🍣🍱🍤🍙🍚🍦🍩🍪🎂🍰🧁🍫🍬🍭☕🍵🥤🍺🍷🥂") },
+  { icon: "⚽", name: "Activities", list: split("⚽🏀🏈⚾🎾🏐🏉🎱🏓🏸🥊🥋⛳🏹🎣🛹🏂🏄🚴🏊🏆🥇🥈🥉🎮🎲🎯🎳🎭🎨🎬🎤🎧🎸🎹🥁🎺🎻") },
+  { icon: "✈️", name: "Travel & places", list: split("🚗🚕🚌🚎🚓🚑🚒🚚🚜🚲✈️🚀🛸🚁⛵🚤🚢🚂🚆🚇🏠🏡🏢🏥🏦🏫⛪🏰🗼🗽🗻🏖️🏝️⛺🌆🌃🌉🧭") },
+  { icon: "💡", name: "Objects", list: split("📱💻⌨️🖥️📷📹🎥📺📻⏰⌚💡🔦🔋🔌💰💵💳🛒🎁🎈📌📎✏️🖊️📝📚📖📁📅📞✉️🔑🔒🔔🧳🌂👑👓👕👟🎒") },
+  { icon: "❤️", name: "Symbols", list: split("❤️🧡💛💚💙💜🖤🤍💔💕💞💓💗💖💘💯✅❌⭕⚠️❓❗💤🔴🟢🔵✔️➕➖🎉🎊") }
+];
+
+// ================= HELPERS =================
+
+function loadDraft() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("draft"));
+    if (saved && (saved.text || saved.image)) {
+      return {
+        text: saved.text || "",
+        image: saved.image || null
+      };
+    }
+  } catch (e) {}
+  return null;
+}
+
+function formatTime(time) {
+  const date = new Date(time);
+  const now = new Date();
+
+  const clock = date.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit"
+  });
+
+  const startOfToday = new Date(
+    now.getFullYear(), now.getMonth(), now.getDate()
+  );
+
+  const startOfDate = new Date(
+    date.getFullYear(), date.getMonth(), date.getDate()
+  );
+
+  const daysAgo = Math.round(
+    (startOfToday - startOfDate) / 86400000
+  );
+
+  if (daysAgo === 0) return "Today, " + clock;
+  if (daysAgo === 1) return "Yesterday, " + clock;
+
+  const day = date.toLocaleDateString([], {
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() === now.getFullYear()
+      ? undefined
+      : "numeric"
+  });
+
+  return day + ", " + clock;
+}
+
+const THEMES = ["friendly", "dark", "light"];
+
+const THEME_ICON = {
+  friendly: "🎨",
+  dark: "🌙",
+  light: "☀️"
+};
+
+const THEME_COLOR = {
+  friendly: "#ffe9c7",
+  dark: "#16181d",
+  light: "#f1f3f6"
+};
+
+// ================= IMAGE VIEWER =================
+
+function Viewer({ src, onClose }) {
+  const [zoom, setZoom] = useState(1);
+
+  function step(change) {
+    setZoom(z => Math.min(4, Math.max(1, z + change)));
+  }
+
+  function cycle() {
+    setZoom(z => z >= 4 ? 1 : z + 1);
+  }
+
+  const style = zoom === 1
+    ? { maxWidth: "100%", maxHeight: "100%" }
+    : { width: zoom * 100 + "%", maxWidth: "none", maxHeight: "none" };
+
+  return (
+    <div className="viewer">
+      <div className="viewer-bar">
+        <button onClick={onClose}>✕</button>
+
+        <div className="viewer-zoom">
+          <button onClick={() => step(-1)}>−</button>
+          <button onClick={() => step(1)}>+</button>
+        </div>
+      </div>
+
+      <div className="viewer-scroll">
+        <img src={src} style={style} onClick={cycle} />
+      </div>
+    </div>
+  );
+}
+
+// ================= MAIN NOTES APP =================
+
+function Notes() {
+  const initialDraft = useRef(loadDraft()).current;
+
+  // ----- Saved notes -----
+
+  const [notes, setNotes] = useState(() => {
+    try {
+      const saved = localStorage.getItem("notes");
+      const list = saved ? JSON.parse(saved) : [];
+
+      return list.map((note, i) =>
+        note.id ? note : {
+          ...note,
+          id: Date.now() + i
+        }
+      );
+    } catch (e) {
+      return [];
+    }
+  });
+
+  const [selectedId, setSelectedId] = useState(null);
+  const [search, setSearch] = useState("");
+  const [viewImage, setViewImage] = useState(null);
+  const [dialog, setDialog] = useState(null);
+  const [saveError, setSaveError] = useState(false);
+
+  // ----- Theme -----
+
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("theme") || "friendly";
+    } catch (e) {
+      return "friendly";
+    }
+  });
+
+  // ----- Editor -----
+
+  const [composerOpen, setComposerOpen] = useState(!!initialDraft);
+  const [editingId, setEditingId] = useState(null);
+
+  const [draftText, setDraftText] = useState(
+    initialDraft ? initialDraft.text : ""
+  );
+
+  const [draftImage, setDraftImage] = useState(
+    initialDraft ? initialDraft.image : null
+  );
+
+  const [showEmoji, setShowEmoji] = useState(false);
+  const [group, setGroup] = useState(0);
+
+  // ----- Voice controls -----
+
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceMsg, setVoiceMsg] = useState("");
+
+  // ----- References -----
+
+  const textRef = useRef(draftText);
+
+  const history = useRef({
+    stack: [draftText],
+    index: 0,
+    time: 0
+  });
+
+  const areaRef = useRef(null);
+  const recRef = useRef(null);
+
+  // ================= THEME =================
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+
+    const meta = document.querySelector(
+      'meta[name="theme-color"]'
+    );
+
+    if (meta) {
+      meta.setAttribute("content", THEME_COLOR[theme]);
+    }
+
+    try {
+      localStorage.setItem("theme", theme);
+    } catch (e) {}
+  }, [theme]);
+
+  function nextTheme() {
+    setTheme(t =>
+      THEMES[(THEMES.indexOf(t) + 1) % THEMES.length]
+    );
+  }
+
+  // ================= SAVE NOTES =================
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("notes", JSON.stringify(notes));
+      setSaveError(false);
+    } catch (e) {
+      setSaveError(true);
+    }
+  }, [notes]);
+
+  // ================= SAVE DRAFT =================
+
+  useEffect(() => {
+    if (!composerOpen || editingId !== null) return;
+
+    try {
+      if (draftText.trim() === "" && !draftImage) {
+        localStorage.removeItem("draft");
+      } else {
+        localStorage.setItem(
+          "draft",
+          JSON.stringify({
+            text: draftText,
+            image: draftImage
+          })
+        );
+      }
+    } catch (e) {}
+  }, [draftText, draftImage, composerOpen, editingId]);
+
+  // ================= UNDO / REDO =================
+
+  function resetHistory(text) {
+    history.current = {
+      stack: [text],
+      index: 0,
+      time: 0
+    };
+
+    textRef.current = text;
+  }
+
+  function changeText(value, merge = false) {
+    const h = history.current;
+
+    h.stack = h.stack.slice(0, h.index + 1);
+
+    const now = Date.now();
+
+    if (merge && h.index > 0 && now - h.time < 800) {
+      h.stack[h.index] = value;
+    } else {
+      h.stack.push(value);
+      h.index = h.stack.length - 1;
+    }
+
+    h.time = now;
+
+    textRef.current = value;
+    setDraftText(value);
+  }
+
+  function undo() {
+    const h = history.current;
+
+    if (h.index === 0) return;
+
+    h.index--;
+    h.time = 0;
+
+    textRef.current = h.stack[h.index];
+    setDraftText(h.stack[h.index]);
+  }
+
+  function redo() {
+    const h = history.current;
+
+    if (h.index >= h.stack.length - 1) return;
+
+    h.index++;
+    h.time = 0;
+
+    textRef.current = h.stack[h.index];
+    setDraftText(h.stack[h.index]);
+  }
+
+  // ================= OPEN / CLOSE EDITOR =================
+
+  function openNew() {
+    setEditingId(null);
+    setDraftText("");
+    setDraftImage(null);
+
+    resetHistory("");
+
+    setShowEmoji(false);
+    setVoiceMsg("");
+    setComposerOpen(true);
+  }
+
+  function openEdit(note) {
+    setEditingId(note.id);
+    setDraftText(note.text || "");
+    setDraftImage(note.image || null);
+
+    resetHistory(note.text || "");
+
+    setShowEmoji(false);
+    setVoiceMsg("");
+    setSelectedId(null);
+    setComposerOpen(true);
+  }
+
+  // ================= STOP VOICE FEATURES =================
+
+  function stopVoice() {
+    if (recRef.current) {
+      try {
+        recRef.current.stop();
+      } catch (e) {}
+
+      recRef.current = null;
+    }
+
+    setListening(false);
+  }
+
+  function stopReading() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    setSpeaking(false);
+  }
+
+  function closeComposer() {
+    stopVoice();
+    stopReading();
+
+    try {
+      localStorage.removeItem("draft");
+    } catch (e) {}
+
+    setComposerOpen(false);
+    setEditingId(null);
+    setDraftText("");
+    setDraftImage(null);
+
+    resetHistory("");
+
+    setShowEmoji(false);
+    setVoiceMsg("");
+  }
+
+  // ================= CANCEL EDITOR =================
+
+  function cancelComposer() {
+    let changed;
+
+    if (editingId !== null) {
+      const old = notes.find(n => n.id === editingId) || {};
+
+      changed =
+        draftText !== (old.text || "") ||
+        draftImage !== (old.image || null);
+    } else {
+      changed = draftText.trim() !== "" || !!draftImage;
+    }
+
+    if (!changed) {
+      closeComposer();
+      return;
+    }
+
+    setDialog({
+      message: "Discard this note?",
+      label: "Discard",
+      onYes: closeComposer
+    });
+  }
+
+  // ================= SAVE NOTE =================
+
+  function saveNote() {
+    if (draftText.trim() === "" && !draftImage) return;
+
+    if (editingId !== null) {
+      setNotes(n =>
+        n.map(note =>
+          note.id === editingId
+            ? { ...note, text: draftText, image: draftImage }
+            : note
+        )
+      );
+    } else {
+      const newNote = {
+        id: Date.now(),
+        text: draftText,
+        image: draftImage,
+        time: Date.now()
+      };
+
+      setNotes(n => [newNote, ...n]);
+    }
+
+    closeComposer();
+  }
+
+  // ================= DELETE NOTE =================
+
+  function askDelete(id) {
+    setDialog({
+      message: "Delete this note?",
+      label: "Delete",
+
+      onYes: () => {
+        setNotes(n => n.filter(note => note.id !== id));
+        setSelectedId(null);
+      }
+    });
+  }
+
+  function toggleSelect(id) {
+    setSelectedId(selectedId === id ? null : id);
+  }
+
+  // ================= IMAGES =================
+
+  function pickImage(event) {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const img = new Image();
+
+      img.onload = () => {
+        const maxSize = 800;
+
+        const scale = Math.min(
+          1,
+          maxSize / Math.max(img.width, img.height)
+        );
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+
+        canvas.getContext("2d").drawImage(
+          img,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+
+        setDraftImage(
+          canvas.toDataURL("image/jpeg", 0.7)
+        );
+      };
+
+      img.src = reader.result;
+    };
+
+    reader.readAsDataURL(file);
+
+    event.target.value = "";
+  }
+
+  // ================= EMOJI =================
+
+  function addEmoji(emoji) {
+    const text = textRef.current;
+    const el = areaRef.current;
+
+    const pos =
+      el && typeof el.selectionStart === "number"
+        ? el.selectionStart
+        : text.length;
+
+    const updated =
+      text.slice(0, pos) +
+      emoji +
+      text.slice(pos);
+
+    changeText(updated, false);
+
+    requestAnimationFrame(() => {
+      try {
+        el.focus();
+        el.setSelectionRange(
+          pos + emoji.length,
+          pos + emoji.length
+        );
+      } catch (e) {}
+    });
+  }
+
+  // ================= SPEECH TO TEXT =================
+
+  function toggleVoice() {
+    if (listening) {
+      stopVoice();
+      return;
+    }
+
+    const SpeechRec =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setVoiceMsg(
+        "Voice typing is not supported in this browser. Try Chrome."
+      );
+      return;
+    }
+
+    setVoiceMsg("");
+
+    const rec = new SpeechRec();
+
+    rec.lang = "en-NG";
+    rec.continuous = true;
+    rec.interimResults = false;
+
+    rec.onstart = () => {
+      setListening(true);
+      setVoiceMsg("");
+    };
+
+    rec.onresult = (event) => {
+      let said = "";
+
+      for (
+        let i = event.resultIndex;
+        i < event.results.length;
+        i++
+      ) {
+        if (event.results[i].isFinal) {
+          said += event.results[i][0].transcript;
+        }
+      }
+
+      said = said.trim();
+
+      if (!said) return;
+
+      const before = textRef.current;
+
+      const gap =
+        before === "" || /\s$/.test(before)
+          ? ""
+          : " ";
+
+      changeText(before + gap + said, false);
+    };
+
+    rec.onerror = (event) => {
+      if (
+        event.error === "not-allowed" ||
+        event.error === "service-not-allowed"
+      ) {
+        setVoiceMsg("Allow microphone access to use voice typing.");
+      } else if (event.error === "no-speech") {
+        setVoiceMsg("I did not hear anything. Try again.");
+      } else if (event.error !== "aborted") {
+        setVoiceMsg(
+          "Voice typing encountered a problem. Check your connection."
+        );
+      }
+    };
+
+    rec.onend = () => {
+      setListening(false);
+
+      if (recRef.current === rec) {
+        recRef.current = null;
+      }
+    };
+
+    recRef.current = rec;
+
+    try {
+      rec.start();
+    } catch (err) {
+      setListening(false);
+      recRef.current = null;
+      setVoiceMsg("Could not start the microphone.");
+    }
+  }
+
+  // ================= TEXT TO SPEECH =================
+
+  function readAloud() {
+    if (!draftText.trim()) {
+      setVoiceMsg("Write something before using Read Aloud.");
+      return;
+    }
+
+    if (!("speechSynthesis" in window)) {
+      setVoiceMsg("Text-to-speech is not supported in this browser.");
+      return;
+    }
+
+    // Stop previous speech first
+    window.speechSynthesis.cancel();
+
+    const utterance =
+      new SpeechSynthesisUtterance(draftText);
+
+    utterance.lang = "en-NG";
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+
+    utterance.onstart = () => {
+      setSpeaking(true);
+      setVoiceMsg("");
+    };
+
+    utterance.onend = () => {
+      setSpeaking(false);
+    };
+
+    utterance.onerror = () => {
+      setSpeaking(false);
+      setVoiceMsg("Unable to read this note.");
+    };
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // Stop voice processes when the app is removed
+  useEffect(() => {
+    return () => {
+      if (recRef.current) {
+        try {
+          recRef.current.abort();
+        } catch (e) {}
+      }
+
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  // ================= SEARCH =================
+
+  const visibleNotes = notes.filter(note =>
+    (note.text || "")
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
+
+  // ================= COUNTER =================
+
+  const words =
+    draftText.trim() === ""
+      ? 0
+      : draftText.trim().split(/\s+/).length;
+
+  const chars = draftText.length;
+  const pages = Math.ceil(words / 300);
+
+  const h = history.current;
+
+  const canUndo = h.index > 0;
+  const canRedo = h.index < h.stack.length - 1;
+
+  // ================= DISPLAY =================
+
+  return (
+    <div>
+
+      {/* ================= FIRST PAGE ================= */}
+
+      <div className="page">
+
+        <div className="top">
+          <h1>My Notes</h1>
+
+          <button
+            className="theme-btn"
+            onClick={nextTheme}
+            title="Change theme"
+          >
+            {THEME_ICON[theme]}
+          </button>
+        </div>
+
+        <p className="sub">
+          {notes.length} {notes.length === 1 ? "note" : "notes"}
+        </p>
+
+        {saveError && (
+          <p className="storage-warning">
+            Storage is full. Delete some pictures so new notes can save.
+          </p>
+        )}
+
+        {notes.length === 0 && (
+          <p className="empty">
+            No notes yet.
+            <br />
+            Tap the red + to write your first one.
+          </p>
+        )}
+
+        {notes.length > 0 && visibleNotes.length === 0 && (
+          <p className="empty">No matching notes</p>
+        )}
+
+        {visibleNotes.map(note => (
+          <div
+            key={note.id}
+            className={
+              "card" +
+              (selectedId === note.id ? " selected" : "")
+            }
+            onClick={() => toggleSelect(note.id)}
+          >
+
+            {note.image && (
+              <img
+                className="thumb"
+                src={note.image}
+                onClick={e => {
+                  e.stopPropagation();
+                  setViewImage(note.image);
+                }}
+              />
+            )}
+
+            <div className="card-body">
+
+              <div className="card-text">
+                {note.text || "📷 Photo"}
+              </div>
+
+              {note.time && (
+                <span className="card-time">
+                  {formatTime(note.time)}
+                </span>
+              )}
+
+            </div>
+
+            {selectedId === note.id && (
+              <div className="card-actions">
+
+                <button
+                  className="round-small edit-button"
+                  onClick={e => {
+                    e.stopPropagation();
+                    openEdit(note);
+                  }}
+                >
+                  ✏️
+                </button>
+
+                <button
+                  className="round-small delete-button"
+                  onClick={e => {
+                    e.stopPropagation();
+                    askDelete(note.id);
+                  }}
+                >
+                  🗑️
+                </button>
+
+              </div>
+            )}
+
+          </div>
+        ))}
+
+      </div>
+
+      {/* ================= BOTTOM DOCK ================= */}
+
+      <div className="dock">
+        <div className="dock-inner">
+
+          <input
+            type="search"
+            className="search"
+            placeholder="🔍 Search notes..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+
+          <button className="fab" onClick={openNew}>
+            +
+          </button>
+
+        </div>
+      </div>
+
+      {/* ================= NOTE EDITOR ================= */}
+
+      {composerOpen && (
+
+        <div className="composer">
+
+          <div className="c-top">
+
+            <button
+              className="round-btn"
+              onClick={cancelComposer}
+            >
+              ✕
+            </button>
+
+            <span>
+              {editingId !== null ? "Edit note" : "New note"}
+            </span>
+
+            <button
+              className="save-btn"
+              onClick={saveNote}
+            >
+              ✓
+            </button>
+
+          </div>
+
+          {/* MAIN TEXT AREA */}
+
+          <textarea
+            ref={areaRef}
+            className="c-text"
+            autoFocus
+            placeholder="Write your note..."
+            value={draftText}
+            onChange={e => changeText(e.target.value, true)}
+          />
+
+          {/* VOICE MESSAGE */}
+
+          {voiceMsg && (
+            <p className="voice-msg">
+              {voiceMsg}
+            </p>
+          )}
+
+          {/* IMAGE PREVIEW */}
+
+          {draftImage && (
+
+            <div className="preview">
+
+              <img
+                src={draftImage}
+                onClick={() => setViewImage(draftImage)}
+              />
+
+              <button
+                className="remove-preview"
+                onClick={() => setDraftImage(null)}
+              >
+                ✕
+              </button>
+
+            </div>
+
+          )}
+
+          {/* WORD COUNTER */}
+
+          <div className="counter">
+            {words} {words === 1 ? "word" : "words"}
+            {" · "}
+            {chars} characters
+            {" · "}
+            {pages} {pages === 1 ? "page" : "pages"}
+          </div>
+
+          {/* EMOJI PANEL */}
+
+          {showEmoji && (
+
+            <div className="emoji-box">
+
+              <div className="emoji-tabs">
+
+                {EMOJI_GROUPS.map((g, i) => (
+
+                  <button
+                    key={i}
+                    className={
+                      "emoji-tab" +
+                      (group === i ? " active" : "")
+                    }
+                    onClick={() => setGroup(i)}
+                  >
+                    {g.icon}
+                  </button>
+
+                ))}
+
+              </div>
+
+              <p className="emoji-name">
+                {EMOJI_GROUPS[group].name}
+              </p>
+
+              <div className="emoji-grid">
+
+                {EMOJI_GROUPS[group].list.map((emoji, i) => (
+
+                  <button
+                    key={i}
+                    className="emoji"
+                    onClick={() => addEmoji(emoji)}
+                  >
+                    {emoji}
+                  </button>
+
+                ))}
+
+              </div>
+
+            </div>
+
+          )}
+
+          {/* ================= BOTTOM TOOLS ================= */}
+
+          <div className="c-tools" style={{ flexWrap: "wrap" }}>
+
+            {/* EMOJI */}
+
+            <button
+              className="tool"
+              onClick={() => setShowEmoji(!showEmoji)}
+              title="Emojis"
+            >
+              😊
+            </button>
+
+            {/* IMAGE PICKER */}
+
+            <label className="tool" title="Choose picture">
+              🖼️
+
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={pickImage}
+              />
+            </label>
+
+            {/* CAMERA */}
+
+            <label className="tool" title="Take a picture">
+              📷
+
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={pickImage}
+              />
+            </label>
+
+            {/* SPEECH TO TEXT */}
+
+            <button
+              className={"tool" + (listening ? " on" : "")}
+              onClick={toggleVoice}
+              title="Speech to Text"
+            >
+              {listening ? "⏹️" : "🎤"}
+            </button>
+
+            {/* TEXT TO SPEECH */}
+
+            <button
+              className={"tool" + (speaking ? " on" : "")}
+              onClick={speaking ? stopReading : readAloud}
+              title="Read note aloud"
+            >
+              {speaking ? "⏹️" : "🔊"}
+            </button>
+
+            <div className="spacer"></div>
+
+            {/* UNDO */}
+
+            <button
+              className="tool"
+              onClick={undo}
+              disabled={!canUndo}
+              title="Undo"
+            >
+              ↶
+            </button>
+
+            {/* REDO */}
+
+            <button
+              className="tool"
+              onClick={redo}
+              disabled={!canRedo}
+              title="Redo"
+            >
+              ↷
+            </button>
+
+          </div>
+
+        </div>
+
+      )}
+
+      {/* ================= IMAGE VIEWER ================= */}
+
+      {viewImage && (
+        <Viewer
+          src={viewImage}
+          onClose={() => setViewImage(null)}
+        />
+      )}
+
+      {/* ================= CONFIRMATION DIALOG ================= */}
+
+      {dialog && (
+
+        <div
+          className="dialog-backdrop"
+          onClick={() => setDialog(null)}
+        >
+
+          <div
+            className="dialog"
+            onClick={e => e.stopPropagation()}
+          >
+
+            <p>{dialog.message}</p>
+
+            <div className="dialog-buttons">
+
+              <button
+                className="dialog-cancel"
+                onClick={() => setDialog(null)}
+              >
+                Cancel
+              </button>
+
+              <button
+                className="dialog-yes"
+                onClick={() => {
+                  const yes = dialog.onYes;
+                  setDialog(null);
+                  yes();
+                }}
+              >
+                {dialog.label}
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+    </div>
+  );
+}
+
+// ================= START APPLICATION =================
+
+const root = ReactDOM.createRoot(
+  document.getElementById("root")
+);
+
+root.render(<Notes />);
+</script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js");
+      });
+    }
+  </script>
+</body>
+</html>
